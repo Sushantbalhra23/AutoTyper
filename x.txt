@@ -1,0 +1,124 @@
+#include <bits/stdc++.h>
+using namespace std;
+
+#define INF 1e9
+
+int n;
+vector<vector<int>> costMatrix;
+
+int finalCost = INF;
+vector<int> bestPath;
+
+/* Lower bound calculation */
+int calculateBound(int currentCost, vector<bool>& visited)
+{
+    int bound = currentCost;
+
+    for(int i = 0; i < n; i++)
+    {
+        if(!visited[i])
+        {
+            int mn = INF;
+
+            for(int j = 0; j < n; j++)
+            {
+                if(i != j && costMatrix[i][j] != INF)
+                    mn = min(mn, costMatrix[i][j]);
+            }
+
+            if(mn == INF)
+                return INF;
+
+            bound += mn;
+        }
+    }
+
+    return bound;
+}
+
+/* Branch & Bound recursion */
+void tsp(int level,
+         int currentCost,
+         vector<int>& path,
+         vector<bool>& visited)
+{
+    if(level == n)
+    {
+        if(costMatrix[path.back()][0] != INF)
+        {
+            int totalCost = currentCost + costMatrix[path.back()][0];
+
+            if(totalCost < finalCost)
+            {
+                finalCost = totalCost;
+                bestPath = path;
+            }
+        }
+        return;
+    }
+
+    int bound = calculateBound(currentCost, visited);
+
+    if(bound >= finalCost)
+        return;
+
+    for(int i = 1; i < n; i++)
+    {
+        if(!visited[i] && costMatrix[path.back()][i] != INF)
+        {
+            visited[i] = true;
+            path.push_back(i);
+
+            tsp(level + 1,
+                currentCost + costMatrix[path[path.size()-2]][i],
+                path,
+                visited);
+
+            visited[i] = false;
+            path.pop_back();
+        }
+    }
+}
+
+int main()
+{
+    cin >> n;
+
+    costMatrix.assign(n, vector<int>(n));
+
+    for(int i = 0; i < n; i++)
+    {
+        for(int j = 0; j < n; j++)
+        {
+            cin >> costMatrix[i][j];
+
+            if(costMatrix[i][j] == -1)
+                costMatrix[i][j] = INF;
+        }
+    }
+
+    vector<bool> visited(n, false);
+    vector<int> path;
+
+    visited[0] = true;
+    path.push_back(0);
+
+    tsp(1, 0, path, visited);
+
+    if(finalCost == INF)
+    {
+        cout << "No valid path found!";
+    }
+    else
+    {
+        cout << "Minimum cost: " << finalCost << endl;
+
+        cout << "Path: ";
+        for(int x : bestPath)
+            cout << x << " ";
+
+        cout << 0;
+    }
+
+    return 0;
+}
